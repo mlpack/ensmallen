@@ -3,6 +3,9 @@
  * Fix redundant objective evaluations in `NSGA2`, `MOEAD` and
    `AGEMOEA`.
 
+ * Fix `RastriginFunction` and `EggholderFunction` gradients so they match
+   `Evaluate()` ([#468](https://github.com/mlpack/ensmallen/pull/468)).
+
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
  * Fix incorrect child generation computation for NSGA-II
