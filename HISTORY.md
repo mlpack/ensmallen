@@ -1,5 +1,7 @@
 ### ensmallen ?.??.?: "???"
 ###### ????-??-??
+ * Fix `RastriginFunction` and `EggholderFunction` gradients so they match
+   `Evaluate()` ([#468](https://github.com/mlpack/ensmallen/pull/468)).
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
