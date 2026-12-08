@@ -17,8 +17,10 @@
 namespace ens {
 
 /**
- * A simple progress bar, based on the maximum number of optimizer iterations,
- * batch-size, number of functions and the StepTaken callback function.
+ * Print a progress bar while an optimizer is running.
+ *
+ * Pass it to Optimize().  This can be used with optimizers such as SGD and
+ * L_BFGS.  The bar width and the output stream can be set in the constructor.
  */
 class ProgressBar
 {
@@ -42,8 +44,8 @@ class ProgressBar
       newEpoch(false),
       epoch(1),
       epochStarted(false),
-      epochCompleted(false)
-
+      epochCompleted(false),
+      iterationMode(false)
   {
     if (widthIn == 0)
     {
@@ -64,35 +66,7 @@ class ProgressBar
                          FunctionType& function,
                          MatType& /* coordinates */)
   {
-    static_assert(traits::HasBatchSizeSignature<
-      OptimizerType>::value,
-      "The OptimizerType does not have a correct definition of BatchSize(). "
-      "Please check that the OptimizerType fully satisfies the requirements "
-      "of the ProgressBar API; see the callbacks documentation for more "
-      "details.");
-
-    static_assert(traits::HasMaxIterationsSignature<
-      OptimizerType>::value,
-      "The OptimizerType does not have a correct definition of MaxIterations()."
-      " Please check that the OptimizerType fully satisfies the requirements "
-      "of the ProgressBar API; see the callbacks documentation for more "
-      "details.");
-
-    static_assert(traits::HasNumFunctionsSignature<
-      FunctionType>::value,
-      "The OptimizerType does not have a correct definition of NumFunctions(). "
-      "Please check that the OptimizerType fully satisfies the requirements "
-      "of the ProgressBar API; see the callbacks documentation for more "
-      "details.");
-
-    epochSize = function.NumFunctions() / optimizer.BatchSize();
-    if (function.NumFunctions() % optimizer.BatchSize() > 0)
-      epochSize++;
-
-    epochs = optimizer.MaxIterations() / function.NumFunctions();
-    if (optimizer.MaxIterations() % function.NumFunctions() > 0)
-      epochs++;
-
+    SetupProgress(optimizer, function);
     stepTimer.tic();
   }
 
@@ -151,6 +125,15 @@ class ProgressBar
       newEpoch = false;
     }
 
+    // No iteration limit: print the loss on its own line.
+    if (iterationMode && epochSize == 0)
+    {
+      output << step++ << " - loss: " << objective << '\n';
+      output.flush();
+      stepTimer.tic();
+      return false;
+    }
+
     const double progress = ((double) step / epochSize);
     output << step++ << "/" << epochSize << " [";
     for (size_t i = 0; i < width; ++i)
@@ -177,12 +160,20 @@ class ProgressBar
     output << "] ";
     if (progressPrintPct < 100)
       output << " "; // leading space for lower than 100%
+
+    // Batched optimizers print the average loss.  Others print the latest loss.
+    const double printedLoss = iterationMode ? objective :
+        (objective / (double) step);
     output << progressPrintPct << "% - ETA: "
         << (size_t) (stepTimer.toc() * (epochSize - step + 1)) % 60
-        << "s - loss: " << (objective / (double) step) <<  "\r";
+        << "s - loss: " << printedLoss << "\r";
     output.flush();
 
     stepTimer.tic();
+
+    // The run is finished once every planned step has been taken.
+    if (iterationMode && epochSize > 0 && step > epochSize)
+      epochCompleted = true;
 
     return false;
   }
@@ -201,7 +192,7 @@ class ProgressBar
                 const MatType& /* coordinates */,
                 const double objectiveIn)
   {
-    objective += objectiveIn / optimizer.BatchSize();
+    AccumulateObjective(optimizer, objectiveIn);
     steps++;
     return false;
   }
@@ -255,13 +246,96 @@ class ProgressBar
   }
 
  private:
+  // One step of the bar is one batch.
+  template<typename OptimizerType, typename FunctionType>
+  typename std::enable_if<
+      traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
+  SetupProgress(OptimizerType& optimizer, FunctionType& function)
+  {
+    static_assert(traits::HasMaxIterationsSignature<
+      OptimizerType>::value,
+      "The OptimizerType does not have a correct definition of MaxIterations()."
+      " Please check that the OptimizerType fully satisfies the requirements "
+      "of the ProgressBar API; see the callbacks documentation for more "
+      "details.");
+
+    static_assert(traits::HasNumFunctionsSignature<
+      FunctionType>::value,
+      "The OptimizerType does not have a correct definition of NumFunctions(). "
+      "Please check that the OptimizerType fully satisfies the requirements "
+      "of the ProgressBar API; see the callbacks documentation for more "
+      "details.");
+
+    iterationMode = false;
+    epochSize = function.NumFunctions() / optimizer.BatchSize();
+    if (function.NumFunctions() % optimizer.BatchSize() > 0)
+      epochSize++;
+
+    epochs = optimizer.MaxIterations() / function.NumFunctions();
+    if (optimizer.MaxIterations() % function.NumFunctions() > 0)
+      epochs++;
+  }
+
+  // One step of the bar is one iteration.  The length is MaxIterations().
+  template<typename OptimizerType, typename FunctionType>
+  typename std::enable_if<
+      !traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
+  SetupProgress(OptimizerType& optimizer, FunctionType& /* function */)
+  {
+    static_assert(traits::HasMaxIterationsSignature<
+      OptimizerType>::value,
+      "The OptimizerType does not have a correct definition of MaxIterations()."
+      " Please check that the OptimizerType fully satisfies the requirements "
+      "of the ProgressBar API; see the callbacks documentation for more "
+      "details.");
+
+    iterationMode = true;
+    objective = 0;
+    step = 1;
+    epoch = 1;
+    newEpoch = true;
+    epochSize = optimizer.MaxIterations();
+    if (epochSize == 0)
+    {
+      // MaxIterations() == 0: run until convergence, with no percentage bar.
+      epochs = 0;
+      epochStarted = false;
+      epochCompleted = true;
+    }
+    else
+    {
+      epochs = 1;
+      epochStarted = true;
+      epochCompleted = false;
+    }
+  }
+
+  // Add this batch's objective into the running sum.
+  template<typename OptimizerType>
+  typename std::enable_if<
+      traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
+  AccumulateObjective(OptimizerType& optimizer, const double objectiveIn)
+  {
+    objective += objectiveIn / optimizer.BatchSize();
+  }
+
+  // Remember the most recent objective.
+  template<typename OptimizerType>
+  typename std::enable_if<
+      !traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
+  AccumulateObjective(OptimizerType& /* optimizer */,
+                      const double objectiveIn)
+  {
+    objective = objectiveIn;
+  }
+
   // Number of characters used to print the progress bar.
   size_t width;
 
   // The output stream that all data is to be sent to; example: std::cout.
   std::ostream& output;
 
-  // Objective over the current epoch.
+  // Loss value printed by the bar.
   double objective;
 
   // Total number of epochs
@@ -293,6 +367,9 @@ class ProgressBar
 
   // Locally-stored epoch timer object.
   arma::wall_clock epochTimer;
+
+  // True when each step of the bar is one iteration.
+  bool iterationMode;
 };
 
 } // namespace ens

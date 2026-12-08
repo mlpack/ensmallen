@@ -276,6 +276,10 @@ optimizer.Optimize(f, coordinates, PrintLoss());
 
 Callback that prints a progress bar to stdout or a specified output stream.
 
+`L_BFGS` uses it in the same way.  `MaxIterations()` is how many iterations
+the bar covers.  Set that to `0` to run until convergence; the callback then
+prints the loss after each iteration.
+
 #### Constructors
 
  * `ProgressBar()`
@@ -300,6 +304,15 @@ AdaDelta optimizer(1.0, 1, 0.99, 1e-8, 1000, 1e-9, true);
 
 RosenbrockFunction f;
 arma::mat coordinates = f.GetInitialPoint();
+optimizer.Optimize(f, coordinates, ProgressBar());
+```
+
+```c++
+// Print a progress bar while L-BFGS is running.
+RosenbrockFunction f;
+arma::mat coordinates = f.GetInitialPoint();
+
+L_BFGS optimizer;
 optimizer.Optimize(f, coordinates, ProgressBar());
 ```
 

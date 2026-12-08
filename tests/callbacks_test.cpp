@@ -777,6 +777,61 @@ TEST_CASE("ProgressBarCallbackIncompleteEpochTest", "[CallbacksTest]")
 }
 
 /**
+ * f(x) = ||x||^2.
+ */
+class ProgressBarQuadraticFunction
+{
+ public:
+  template<typename MatType, typename GradType>
+  typename MatType::elem_type EvaluateWithGradient(const MatType& coordinates,
+                                                   GradType& gradient) const
+  {
+    gradient = 2 * coordinates;
+    return arma::dot(coordinates, coordinates);
+  }
+};
+
+/**
+ * Make sure ProgressBar prints a bar when used with L_BFGS.
+ */
+TEST_CASE("ProgressBarCallbackLBFGSTest", "[CallbacksTest]")
+{
+  ProgressBarQuadraticFunction f;
+  arma::mat coordinates(2, 1);
+  coordinates(0) = 2.0;
+  coordinates(1) = -3.0;
+
+  // numBasis = 10, maxIterations = 4.
+  L_BFGS optimizer(10, 4);
+
+  std::stringstream stream;
+  optimizer.Optimize(f, coordinates, ProgressBar(10, stream));
+
+  REQUIRE(stream.str().find("Epoch 1/1") != std::string::npos);
+  REQUIRE(stream.str().find("1/4 [") != std::string::npos);
+}
+
+/**
+ * Make sure ProgressBar prints the loss when L_BFGS runs until convergence.
+ */
+TEST_CASE("ProgressBarCallbackLBFGSNoMaxIterationsTest", "[CallbacksTest]")
+{
+  ProgressBarQuadraticFunction f;
+  arma::mat coordinates(2, 1);
+  coordinates(0) = 2.0;
+  coordinates(1) = -3.0;
+
+  L_BFGS optimizer(10, 0);
+
+  std::stringstream stream;
+  optimizer.Optimize(f, coordinates, ProgressBar(10, stream));
+
+  REQUIRE(stream.str().find("Epoch 1\n") != std::string::npos);
+  REQUIRE(stream.str().find("Epoch 1/") == std::string::npos);
+  REQUIRE(stream.str().find(" - loss: ") != std::string::npos);
+}
+
+/**
  * Make sure the Report callback will show the report on the specified
  * output stream.
  */
