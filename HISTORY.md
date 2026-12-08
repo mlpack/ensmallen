@@ -1,5 +1,8 @@
 ### ensmallen ?.??.?: "???"
 ###### ????-??-??
+ * `ProgressBar` now works with full-batch optimizers such as `L_BFGS`, which
+   do not provide `BatchSize()`
+   ([#361](https://github.com/mlpack/ensmallen/issues/361)).
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
