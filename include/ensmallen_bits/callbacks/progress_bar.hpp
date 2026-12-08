@@ -17,10 +17,10 @@
 namespace ens {
 
 /**
- * A simple progress bar, based on the maximum number of optimizer iterations
- * and the StepTaken callback function.  Optimizers that provide BatchSize()
- * advance the bar once per mini-batch.  Optimizers that do not, such as
- * L_BFGS, advance it once per iteration.
+ * Print a progress bar while an optimizer is running.
+ *
+ * Pass it to Optimize().  This can be used with optimizers such as SGD and
+ * L_BFGS.  The bar width and the output stream can be set in the constructor.
  */
 class ProgressBar
 {
@@ -125,8 +125,7 @@ class ProgressBar
       newEpoch = false;
     }
 
-    // MaxIterations() == 0 means the optimizer runs until convergence, so
-    // there is no finite bar to draw.
+    // No iteration limit: print the loss on its own line.
     if (iterationMode && epochSize == 0)
     {
       output << step++ << " - loss: " << objective << '\n';
@@ -162,8 +161,7 @@ class ProgressBar
     if (progressPrintPct < 100)
       output << " "; // leading space for lower than 100%
 
-    // Mini-batch optimizers accumulate an objective per step and print the
-    // average.  Full-batch optimizers store only the latest evaluation.
+    // Batched optimizers print the average loss.  Others print the latest loss.
     const double printedLoss = iterationMode ? objective :
         (objective / (double) step);
     output << progressPrintPct << "% - ETA: "
@@ -173,8 +171,7 @@ class ProgressBar
 
     stepTimer.tic();
 
-    // Full-batch optimizers do not call EndEpoch().  The planned number of
-    // iterations is complete once that many steps have been taken.
+    // The run is finished once every planned step has been taken.
     if (iterationMode && epochSize > 0 && step > epochSize)
       epochCompleted = true;
 
@@ -249,7 +246,7 @@ class ProgressBar
   }
 
  private:
-  // Configure the bar for an optimizer that exposes BatchSize().
+  // One step of the bar is one batch.
   template<typename OptimizerType, typename FunctionType>
   typename std::enable_if<
       traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
@@ -279,7 +276,7 @@ class ProgressBar
       epochs++;
   }
 
-  // Configure the bar for a full-batch optimizer such as L_BFGS.
+  // One step of the bar is one iteration.  The length is MaxIterations().
   template<typename OptimizerType, typename FunctionType>
   typename std::enable_if<
       !traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
@@ -300,8 +297,7 @@ class ProgressBar
     epochSize = optimizer.MaxIterations();
     if (epochSize == 0)
     {
-      // The number of iterations is not known.  Do not draw a percentage bar,
-      // and do not report the run as an incomplete epoch.
+      // MaxIterations() == 0: run until convergence, with no percentage bar.
       epochs = 0;
       epochStarted = false;
       epochCompleted = true;
@@ -314,7 +310,7 @@ class ProgressBar
     }
   }
 
-  // Add one mini-batch objective into the running sum.
+  // Add this batch's objective into the running sum.
   template<typename OptimizerType>
   typename std::enable_if<
       traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
@@ -323,8 +319,7 @@ class ProgressBar
     objective += objectiveIn / optimizer.BatchSize();
   }
 
-  // Keep the latest objective.  A line search may evaluate several trial
-  // points before StepTaken(), and summing those trials is not the loss.
+  // Remember the most recent objective.
   template<typename OptimizerType>
   typename std::enable_if<
       !traits::HasBatchSizeSignature<OptimizerType>::value, void>::type
@@ -340,7 +335,7 @@ class ProgressBar
   // The output stream that all data is to be sent to; example: std::cout.
   std::ostream& output;
 
-  // Sum of batch objectives, or the latest objective in iterationMode.
+  // Loss value printed by the bar.
   double objective;
 
   // Total number of epochs
@@ -373,8 +368,7 @@ class ProgressBar
   // Locally-stored epoch timer object.
   arma::wall_clock epochTimer;
 
-  // True when the optimizer has no BatchSize(), so each StepTaken() is one
-  // iteration instead of one mini-batch.
+  // True when each step of the bar is one iteration.
   bool iterationMode;
 };
 

@@ -777,9 +777,7 @@ TEST_CASE("ProgressBarCallbackIncompleteEpochTest", "[CallbacksTest]")
 }
 
 /**
- * Quadratic f(x) = ||x||^2.  Like the linear-regression function in
- * example.cpp, it only provides EvaluateWithGradient().  Issue #361 passes
- * that kind of function to L_BFGS together with ProgressBar.
+ * f(x) = ||x||^2.
  */
 class ProgressBarQuadraticFunction
 {
@@ -794,7 +792,7 @@ class ProgressBarQuadraticFunction
 };
 
 /**
- * Make sure ProgressBar prints for L_BFGS, which has no BatchSize().
+ * Make sure ProgressBar prints a bar when used with L_BFGS.
  */
 TEST_CASE("ProgressBarCallbackLBFGSTest", "[CallbacksTest]")
 {
@@ -814,8 +812,7 @@ TEST_CASE("ProgressBarCallbackLBFGSTest", "[CallbacksTest]")
 }
 
 /**
- * Make sure ProgressBar does not divide by zero when L_BFGS is allowed to run
- * until convergence.
+ * Make sure ProgressBar prints the loss when L_BFGS runs until convergence.
  */
 TEST_CASE("ProgressBarCallbackLBFGSNoMaxIterationsTest", "[CallbacksTest]")
 {
