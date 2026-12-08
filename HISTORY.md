@@ -1,8 +1,7 @@
 ### ensmallen ?.??.?: "???"
 ###### ????-??-??
- * Fix `L_BFGS` when the line search tries more than one step size.  The
-   returned objective and the gradient used for the Hessian update now match
-   the point the optimizer keeps.
+ * Fix `L_BFGS` so `Optimize()` returns the objective at the coordinates it
+   returns.
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
