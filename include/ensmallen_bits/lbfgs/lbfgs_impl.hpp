@@ -345,6 +345,25 @@ bool L_BFGS::LineSearch(FunctionType& function,
     stepSize *= width;
   }
 
+  // Accept the trial with the lowest objective.  If that trial is not the last
+  // one evaluated, recompute the objective and gradient there so they match
+  // the iterate.
+  if (stepSize != bestStepSize)
+  {
+    newIterateTmp = iterate;
+    newIterateTmp += bestStepSize * searchDirection;
+    functionValue = function.EvaluateWithGradient(newIterateTmp, gradient);
+
+    if (std::isnan(functionValue))
+    {
+      Warn << "L-BFGS: objective value is NaN (terminating)!" << std::endl;
+      return false;
+    }
+
+    terminate |= Callback::EvaluateWithGradient(*this, function, newIterateTmp,
+        functionValue, gradient, callbacks...);
+  }
+
   // Move to the new iterate.
   iterate += bestStepSize * searchDirection;
   finalStepSize = bestStepSize;

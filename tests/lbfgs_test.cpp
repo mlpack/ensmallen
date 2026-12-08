@@ -150,3 +150,91 @@ TEMPLATE_TEST_CASE("LBFGS_RosenbrockWoodFunction", "[LBFGS]",
   FunctionTest<RosenbrockWoodFunction, TestType>(lbfgs, ElemType(tol),
       ElemType(tol / 10));
 }
+
+/**
+ * Objective whose line search from -1.8 accepts an earlier trial than the last
+ * one it evaluates.  f(x) = 0.02 x^2 + 4 tanh(5 (x + 0.15)).
+ */
+class LBFGSLineSearchRidgeFunction
+{
+ public:
+  template<typename MatType>
+  typename MatType::elem_type Evaluate(const MatType& coordinates) const
+  {
+    const typename MatType::elem_type x = coordinates(0);
+    Note(coordinates);
+    return 0.02 * x * x + 4.0 * std::tanh(5.0 * (x + 0.15));
+  }
+
+  template<typename MatType, typename GradType>
+  void Gradient(const MatType& coordinates, GradType& gradient) const
+  {
+    const typename MatType::elem_type x = coordinates(0);
+    const typename MatType::elem_type th = std::tanh(5.0 * (x + 0.15));
+    const typename MatType::elem_type sech2 = 1.0 - th * th;
+    Note(coordinates);
+    gradient.set_size(arma::size(coordinates));
+    gradient(0) = 0.04 * x + 20.0 * sech2;
+  }
+
+  template<typename MatType, typename GradType>
+  typename MatType::elem_type EvaluateWithGradient(const MatType& coordinates,
+                                                   GradType& gradient) const
+  {
+    Gradient(coordinates, gradient);
+    return Evaluate(coordinates);
+  }
+
+  const arma::mat& LastCoordinates() const { return lastCoordinates; }
+
+ private:
+  template<typename MatType>
+  void Note(const MatType& coordinates) const
+  {
+    lastCoordinates = arma::mat(coordinates);
+  }
+
+  mutable arma::mat lastCoordinates;
+};
+
+struct LBFGSAcceptedPointWatch
+{
+  bool mismatched;
+
+  LBFGSAcceptedPointWatch() : mismatched(false)
+  { }
+
+  template<typename OptimizerType, typename FunctionType, typename MatType>
+  bool StepTaken(OptimizerType& /* optimizer */,
+                 FunctionType& function,
+                 const MatType& coordinates)
+  {
+    if (arma::norm(coordinates - function.LastCoordinates()) > 1e-8)
+      mismatched = true;
+
+    return false;
+  }
+};
+
+/**
+ * From x = -1.8, L-BFGS tries more than one step size and keeps -0.8.
+ * Optimize() must return the objective at that point, and the gradient used
+ * for the next Hessian update must be the gradient there.
+ */
+TEST_CASE("LBFGS_LineSearchGradientMatchesAcceptedPoint", "[LBFGS]")
+{
+  LBFGSLineSearchRidgeFunction function;
+  LBFGSAcceptedPointWatch watch;
+  L_BFGS lbfgs;
+  lbfgs.MaxIterations() = 1;
+
+  arma::mat coordinates(1, 1);
+  coordinates(0) = -1.8;
+  const double reported = lbfgs.Optimize(function, coordinates, watch);
+
+  REQUIRE(watch.mismatched == false);
+  REQUIRE(coordinates(0) == Approx(-0.8).margin(1e-8));
+
+  const double value = function.Evaluate(coordinates);
+  REQUIRE(reported == Approx(value).margin(1e-8));
+}
