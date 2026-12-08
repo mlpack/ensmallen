@@ -39,15 +39,16 @@ typename MatType::elem_type SchwefelFunction::Evaluate(
     const size_t begin,
     const size_t batchSize) const
 {
-  typename MatType::elem_type objective = 0;
+  // f(x) = 418.9829 * d - sum_i x_i sin(sqrt(|x_i|)).  The constant is split
+  // across coordinates so a separable batch still adds up to the full value.
+  typename MatType::elem_type sum = 0;
   for (size_t j = begin; j < begin + batchSize; ++j)
   {
     const size_t p = visitationOrder[j];
-    objective += coordinates(p) * std::sin(std::sqrt(std::abs(coordinates(p))));
+    sum += coordinates(p) * std::sin(std::sqrt(std::abs(coordinates(p))));
   }
-  objective -= 418.9829 * batchSize;
 
-  return objective;
+  return typename MatType::elem_type(418.9829) * batchSize - sum;
 }
 
 template<typename MatType>
@@ -68,10 +69,12 @@ inline void SchwefelFunction::Gradient(const MatType& coordinates,
   for (size_t j = begin; j < begin + batchSize; ++j)
   {
     const size_t p = visitationOrder[j];
-    gradient(p) += (std::pow(coordinates(p), 2) *
-        std::cos(std::sqrt(std::abs(coordinates(p)))) /
-        (2 * std::pow(std::abs(coordinates(p)), 1.5)) +
-        std::sin(std::sqrt(std::abs(coordinates(p)))));
+    // Derivative of x sin(sqrt(|x|)), subtracted because the objective
+    // subtracts that term.
+    const typename MatType::elem_type x = coordinates(p);
+    const typename MatType::elem_type root = std::sqrt(std::abs(x));
+    gradient(p) += -(std::pow(x, 2) * std::cos(root) /
+        (2 * std::pow(std::abs(x), 1.5)) + std::sin(root));
   }
 }
 

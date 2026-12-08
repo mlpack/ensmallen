@@ -1,5 +1,7 @@
 ### ensmallen ?.??.?: "???"
 ###### ????-??-??
+ * Correct the sign of `SchwefelFunction`. The documented minimizer was a
+   maximum, so gradient descent moved away from it.
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21

@@ -48,6 +48,7 @@ set(ENSMALLEN_TESTS_SOURCES
     rmsprop_test.cpp
     sa_test.cpp
     sarah_test.cpp
+    schwefel_test.cpp
     sdp_primal_dual_test.cpp
     sgdr_test.cpp
     sgd_test.cpp

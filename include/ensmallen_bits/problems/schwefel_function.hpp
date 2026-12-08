@@ -19,7 +19,7 @@ namespace test {
  * The Schwefel function, defined by
  *
  * \f[
- * f(x) = 418.9829 * d * \sum_{i=1}^{d} x_i * \sin(\sqrt(\left|x\right|))
+ * f(x) = 418.9829 * d - \sum_{i=1}^{d} x_i \sin(\sqrt{|x_i|})
  * \f]
  *
  * This should optimize to f(x) = 0
@@ -29,10 +29,12 @@ namespace test {
  *
  * @code
  * @article{Jamil2013,
- *   title   = {Systems of extremal control},
- *   author  = {Rastrigin, L. A.},
- *   journal = {Mir},
- *   year    = {1974}
+ *   title   = {A Literature Survey of Benchmark Functions For Global
+ *              Optimization Problems},
+ *   author  = {Momin Jamil and Xin{-}She Yang},
+ *   journal = {CoRR},
+ *   year    = {2013},
+ *   url     = {http://arxiv.org/abs/1308.4008}
  * }
  * @endcode
  */
