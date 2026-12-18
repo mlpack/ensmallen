@@ -49,7 +49,7 @@ RastriginFunction::Evaluate(
     objective += std::pow(coordinates(p), ElemType(2)) - 10 *
         std::cos(2 * arma::Datum<ElemType>::pi * coordinates(p));
   }
-  objective += 10 * n;
+  objective += 10 * ElemType(batchSize);
 
   return objective;
 }
