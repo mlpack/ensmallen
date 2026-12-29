@@ -1,5 +1,7 @@
 ### ensmallen ?.??.?: "???"
 ###### ????-??-??
+ * Reject missing, extra, or zero category counts in `GridSearch`
+   ([#477](https://github.com/mlpack/ensmallen/pull/477)).
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
