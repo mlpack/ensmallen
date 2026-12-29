@@ -76,3 +76,35 @@ TEMPLATE_TEST_CASE("GridSearch_SimpleCategoricalFunction", "[GridSearch]",
   REQUIRE(params(1) == 2);
   REQUIRE(params(2) == 1);
 }
+
+/**
+ * Reject invalid grids before changing the output parameters.
+ */
+TEST_CASE("GridSearch_InvalidCategoryCounts", "[GridSearch]")
+{
+  SimpleCategoricalFunction function;
+  GridSearch gs;
+  const std::vector<bool> dimensions(3, true);
+  const arma::mat initial("1; 2; 3");
+  arma::mat parameters = initial;
+
+  SECTION("Missing category count")
+  {
+    REQUIRE_THROWS_AS(gs.Optimize(function, parameters, dimensions,
+        arma::Row<size_t>("2 3")), std::invalid_argument);
+  }
+
+  SECTION("Extra category count")
+  {
+    REQUIRE_THROWS_AS(gs.Optimize(function, parameters, dimensions,
+        arma::Row<size_t>("2 3 2 4")), std::invalid_argument);
+  }
+
+  SECTION("Empty categorical dimension")
+  {
+    REQUIRE_THROWS_AS(gs.Optimize(function, parameters, dimensions,
+        arma::Row<size_t>("2 0 2")), std::invalid_argument);
+  }
+
+  REQUIRE(arma::approx_equal(parameters, initial, "absdiff", 0.0));
+}
