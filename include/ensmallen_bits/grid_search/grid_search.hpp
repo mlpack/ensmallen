@@ -36,7 +36,7 @@ class GridSearch
    * @param bestParameters Variable for storing results.
    * @param categoricalDimensions Set of dimension types.  If a value is true,
    *     then that dimension is a categorical dimension.
-   * @param numCategories Number of categories in each categorical dimension.
+   * @param numCategories One positive category count per dimension.
    * @return Objective value of the final point.
    */
   template<typename FunctionType, typename MatType>

@@ -24,6 +24,12 @@ typename MatType::elem_type GridSearch::Optimize(
     const std::vector<bool>& categoricalDimensions,
     const arma::Row<size_t>& numCategories)
 {
+  if (numCategories.n_elem != categoricalDimensions.size())
+  {
+    throw std::invalid_argument("GridSearch::Optimize(): expected one category "
+        "count per dimension.");
+  }
+
   for (size_t i = 0; i < categoricalDimensions.size(); ++i)
   {
     if (!categoricalDimensions[i])
@@ -31,6 +37,14 @@ typename MatType::elem_type GridSearch::Optimize(
       std::ostringstream oss;
       oss << "GridSearch::Optimize(): the dimension " << i
           << " is not categorical" << std::endl;
+      throw std::invalid_argument(oss.str());
+    }
+
+    if (numCategories(i) == 0)
+    {
+      std::ostringstream oss;
+      oss << "GridSearch::Optimize(): dimension " << i
+          << " must have at least one category.";
       throw std::invalid_argument(oss.str());
     }
   }
