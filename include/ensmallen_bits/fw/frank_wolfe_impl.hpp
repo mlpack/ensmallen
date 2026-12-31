@@ -91,7 +91,8 @@ FrankWolfe<LinearConstrSolverType, UpdateRuleType>::Optimize(
         << currentObjective << "." << std::endl;
 
     // Solve linear constrained problem, solution saved in s.
-    linearConstrSolver.Optimize(gradient, s, callbacks...);
+    // (The callbacks are for this optimizer, not for the linear solver.)
+    linearConstrSolver.Optimize(gradient, s);
 
     // Check duality gap for return condition.
     gap = std::fabs(dot(iterate - s, gradient));
