@@ -478,9 +478,9 @@ EvaluateObjectives(
   for (size_t i = 0; i < population.size(); i++)
   {
     calculatedObjectives[i](I) = std::get<I>(objectives).Evaluate(population[i]);
-    EvaluateObjectives<I+1, InputMatType, InputColType,
-        ArbitraryFunctionType...>(population, objectives, calculatedObjectives);
   }
+  EvaluateObjectives<I+1, InputMatType, InputColType,
+      ArbitraryFunctionType...>(population, objectives, calculatedObjectives);
 }
 
 }  // namespace ens

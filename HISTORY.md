@@ -1,5 +1,7 @@
 ### ensmallen ?.??.?: "???"
 ###### ????-??-??
+ * Fix redundant objective evaluations in `NSGA2`, `MOEAD` and
+   `AGEMOEA`.
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
