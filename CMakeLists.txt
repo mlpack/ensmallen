@@ -91,8 +91,8 @@ if(USE_BANDICOOT)
 endif()
 
 # Find Armadillo and link it.
-find_package(Armadillo 10.8.2 REQUIRED)
-target_link_libraries(ensmallen INTERFACE Armadillo::Armadillo)
+find_package(Armadillo 10.8.2 CONFIG REQUIRED)
+target_link_libraries(ensmallen INTERFACE armadillo)
 
 # Set helper variables for creating the version, config and target files.
 include(CMakePackageConfigHelpers)
