@@ -288,9 +288,9 @@ NSGA2::EvaluateObjectives(
   {
     calculatedObjectives(I, i) =
         std::get<I>(objectives).Evaluate(population[i]);
-    EvaluateObjectives<I + 1, MatType, ObjectiveMatType,
-        ArbitraryFunctionType...>(population, objectives, calculatedObjectives);
   }
+  EvaluateObjectives<I + 1, MatType, ObjectiveMatType,
+      ArbitraryFunctionType...>(population, objectives, calculatedObjectives);
 }
 
 //! Reproduce and generate new candidates.
