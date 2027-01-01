@@ -139,6 +139,10 @@ typename MatType::elem_type NSGA2::Optimize(
   std::vector<ElemType> crowdingDistance;
   // Initialised during non-dominated sorting.
   std::vector<size_t> ranks;
+  // Best front of the last generation, copied before sorting/truncation
+  // invalidates the front indices.
+  std::vector<BaseMatType> bestFront;
+  arma::Mat<ElemType> bestFrontObjectives;
 
   //! Useful temporaries for float-like comparisons.
   const BaseMatType castedLowerBound = conv_to<BaseMatType>::from(
@@ -189,6 +193,17 @@ typename MatType::elem_type NSGA2::Optimize(
     ranks.resize(population.size());
     FastNonDominatedSort(fronts, ranks, calculatedObjectives);
 
+    // Save the best front before sorting invalidates its indices.
+    bestFront.clear();
+    bestFrontObjectives.set_size(numObjectives, fronts[0].size());
+    for (size_t solutionIdx = 0; solutionIdx < fronts[0].size();
+        ++solutionIdx)
+    {
+      bestFront.push_back(population[fronts[0][solutionIdx]]);
+      bestFrontObjectives.col(solutionIdx) =
+          calculatedObjectives.col(fronts[0][solutionIdx]);
+    }
+
     // Perform crowding distance assignment.
     crowdingDistance.resize(population.size());
     std::fill(crowdingDistance.begin(), crowdingDistance.end(), 0.);
@@ -229,25 +244,25 @@ typename MatType::elem_type NSGA2::Optimize(
   }
 
   // Set the candidates from the Pareto Set as the output.
-  paretoSetIn.set_size(population[0].n_rows, population[0].n_cols,
-      fronts[0].size());
+  paretoSetIn.set_size(bestFront[0].n_rows, bestFront[0].n_cols,
+      bestFront.size());
   // The Pareto Set is stored, can be obtained via ParetoSet() getter.
-  for (size_t solutionIdx = 0; solutionIdx < fronts[0].size(); ++solutionIdx)
+  for (size_t solutionIdx = 0; solutionIdx < bestFront.size(); ++solutionIdx)
   {
     paretoSetIn.slice(solutionIdx) = conv_to<CubeBaseMatType>::from(
-        population[fronts[0][solutionIdx]]);
+        bestFront[solutionIdx]);
   }
 
   // Set the candidates from the Pareto Front as the output.
-  paretoFrontIn.set_size(calculatedObjectives.n_rows, 1, fronts[0].size());
-  for (size_t solutionIdx = 0; solutionIdx < fronts[0].size(); ++solutionIdx)
+  paretoFrontIn.set_size(bestFrontObjectives.n_rows, 1, bestFront.size());
+  for (size_t solutionIdx = 0; solutionIdx < bestFront.size(); ++solutionIdx)
   {
     paretoFrontIn.slice(solutionIdx) = conv_to<CubeBaseMatType>::from(
-        calculatedObjectives.col(fronts[0][solutionIdx]));
+        bestFrontObjectives.col(solutionIdx));
   }
 
   // Assign iterate to first element of the Pareto Set.
-  iterate = population[fronts[0][0]];
+  iterate = bestFront[0];
 
   Callback::EndOptimization(*this, objectives, iterate, callbacks...);
 
@@ -284,7 +299,7 @@ NSGA2::EvaluateObjectives(
     std::tuple<ArbitraryFunctionType...>& objectives,
     ObjectiveMatType& calculatedObjectives)
 {
-  for (size_t i = 0; i < populationSize; i++)
+  for (size_t i = 0; i < population.size(); i++)
   {
     calculatedObjectives(I, i) =
         std::get<I>(objectives).Evaluate(population[i]);
@@ -390,12 +405,12 @@ void NSGA2::FastNonDominatedSort(
   fronts.clear();
   fronts.push_back(std::vector<size_t>());
 
-  for (size_t p = 0; p < populationSize; p++)
+  for (size_t p = 0; p < calculatedObjectives.n_cols; p++)
   {
     dominated[p] = std::set<size_t>();
     dominationCount[p] = 0;
 
-    for (size_t q = 0; q < populationSize; q++)
+    for (size_t q = 0; q < calculatedObjectives.n_cols; q++)
     {
       if (Dominates<MatType>(calculatedObjectives, p, q))
         dominated[p].insert(q);
