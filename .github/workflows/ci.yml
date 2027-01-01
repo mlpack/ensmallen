@@ -65,7 +65,7 @@ jobs:
 
       # Set up ccache.
       - name: Get ccache
-        uses: hendrikmuhs/ccache-action@v1.2.23
+        uses: hendrikmuhs/ccache-action@v1.2.28
         with:
           key: ${{ matrix.config.os }}-${{ matrix.config.name }}
           append-timestamp: false
@@ -144,7 +144,7 @@ jobs:
 
       # Set up ccache.
       - name: Get ccache
-        uses: hendrikmuhs/ccache-action@v1.2.23
+        uses: hendrikmuhs/ccache-action@v1.2.28
         with:
           key: ${{ runner.os }}
           append-timestamp: false
@@ -165,7 +165,8 @@ jobs:
       - name: Install build dependencies (Windows)
         shell: powershell
         run: |
-          nuget install OpenBLAS -o deps
+          Invoke-WebRequest -Uri https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.34/OpenBLAS-0.3.34-x64.zip -OutFile deps-openblas.zip
+          Expand-Archive deps-openblas.zip -DestinationPath deps/OpenBLAS-0.3.34
 
       # Install the oldest supported version of Armadillo and install cereal.
       - name: Install some dependencies manually
@@ -180,14 +181,20 @@ jobs:
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
             -DCMAKE_C_COMPILER=cl \
             -DCMAKE_CXX_COMPILER=cl \
-            -DBLAS_LIBRARY:FILEPATH=${{ github.workspace }}/deps/OpenBLAS.0.2.14.1/lib/native/lib/x64/libopenblas.dll.a \
-            -DLAPACK_LIBRARY:FILEPATH=${{ github.workspace }}/deps/OpenBLAS.0.2.14.1/lib/native/lib/x64/libopenblas.dll.a \
-            -DBUILD_SHARED_LIBS=OFF .
+            -DBLAS_LIBRARY:FILEPATH='${{ github.workspace }}'/deps/OpenBLAS-0.3.34/lib/libopenblas.dll.a \
+            -DLAPACK_LIBRARY:FILEPATH='${{ github.workspace }}'/deps/OpenBLAS-0.3.34/lib/libopenblas.dll.a \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_INSTALL_PREFIX='${{ github.workspace }}'/deps/armadillo-install .
           # Disable the wrapper because transitive linking doesn't work on
           # Windows anyway.
           cp tmp/include/armadillo_bits/config.hpp tmp/include/armadillo_bits/config.hpp.tmp
           cat tmp/include/armadillo_bits/config.hpp.tmp | sed 's|#define ARMA_USE_WRAPPER|// #define ARMA_USE_WRAPPER|' \
               > tmp/include/armadillo_bits/config.hpp
+          # Build and install Armadillo: CONFIG-mode find_package needs the
+          # installed ArmadilloLibraryDepends.cmake, which only
+          # install(EXPORT ...) generates (the build-tree config is broken).
+          cmake --build . --config Release
+          cmake --install . --config Release
 
       - name: Configure ensmallen with CMake
         shell: bash
@@ -197,9 +204,7 @@ jobs:
               -DCMAKE_BUILD_TYPE=Release \
               -DCMAKE_C_COMPILER=cl \
               -DCMAKE_CXX_COMPILER=cl \
-              -DARMADILLO_INCLUDE_DIR=../deps/armadillo-10.8.2/tmp/include/ \
-              -DBLAS_LIBRARY='${{ github.workspace }}'/deps/OpenBLAS.0.2.14.1/lib/native/lib/x64/libopenblas.dll.a \
-              -DLAPACK_LIBRARY='${{ github.workspace }}'/deps/OpenBLAS.0.2.14.1/lib/native/lib/x64/libopenblas.dll.a \
+              -DArmadillo_DIR='${{ github.workspace }}'/deps/armadillo-install/share/Armadillo/CMake \
               -DCMAKE_VERBOSE_MAKEFILE=ON \
               ../
 
@@ -212,7 +217,7 @@ jobs:
         run: |
           # The .dlls are stored in the bin/ directory, and those are the ones
           # we need to run with.
-          cp -v '${{ github.workspace }}'/deps/OpenBLAS.0.2.14.1/lib/native/bin/x64/* build/
+          cp -v '${{ github.workspace }}'/deps/OpenBLAS-0.3.34/bin/* build/
           ./ensmallen_tests.exe -r junit > ensmallen_tests.junit.xml || true
           # Remove version numbers and other non-xml from the output.
           cat ensmallen_tests.junit.xml | sed '/<?xml/,$!d' > ensmallen_tests.junit.xml.tmp
