@@ -165,7 +165,8 @@ jobs:
       - name: Install build dependencies (Windows)
         shell: powershell
         run: |
-          nuget install OpenBLAS -o deps
+          Invoke-WebRequest -Uri https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.34/OpenBLAS-0.3.34-x64.zip -OutFile deps-openblas.zip
+          Expand-Archive deps-openblas.zip -DestinationPath deps/OpenBLAS-0.3.34
 
       # Install the oldest supported version of Armadillo and install cereal.
       - name: Install some dependencies manually
@@ -180,8 +181,8 @@ jobs:
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
             -DCMAKE_C_COMPILER=cl \
             -DCMAKE_CXX_COMPILER=cl \
-            -DBLAS_LIBRARY:FILEPATH='${{ github.workspace }}'/deps/OpenBLAS.0.2.14.1/lib/native/lib/x64/libopenblas.dll.a \
-            -DLAPACK_LIBRARY:FILEPATH='${{ github.workspace }}'/deps/OpenBLAS.0.2.14.1/lib/native/lib/x64/libopenblas.dll.a \
+            -DBLAS_LIBRARY:FILEPATH='${{ github.workspace }}'/deps/OpenBLAS-0.3.34/lib/libopenblas.dll.a \
+            -DLAPACK_LIBRARY:FILEPATH='${{ github.workspace }}'/deps/OpenBLAS-0.3.34/lib/libopenblas.dll.a \
             -DBUILD_SHARED_LIBS=OFF \
             -DCMAKE_INSTALL_PREFIX='${{ github.workspace }}'/deps/armadillo-install .
           # Disable the wrapper because transitive linking doesn't work on
@@ -216,7 +217,7 @@ jobs:
         run: |
           # The .dlls are stored in the bin/ directory, and those are the ones
           # we need to run with.
-          cp -v '${{ github.workspace }}'/deps/OpenBLAS.0.2.14.1/lib/native/bin/x64/* build/
+          cp -v '${{ github.workspace }}'/deps/OpenBLAS-0.3.34/bin/* build/
           ./ensmallen_tests.exe -r junit > ensmallen_tests.junit.xml || true
           # Remove version numbers and other non-xml from the output.
           cat ensmallen_tests.junit.xml | sed '/<?xml/,$!d' > ensmallen_tests.junit.xml.tmp
