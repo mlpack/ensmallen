@@ -29,3 +29,30 @@ TEMPLATE_TEST_CASE("DE_LogisticRegressionFunction", "[DE]", ENS_ALL_TEST_TYPES)
       4 * Tolerances<TestType>::LRTestAcc,
       3);
 }
+
+// Counts evaluations to check DE does not re-evaluate its population.
+struct DECountingQuadFunction
+{
+  mutable size_t evaluations = 0;
+
+  template<typename MatType>
+  typename MatType::elem_type Evaluate(const MatType& x) const
+  {
+    ++evaluations;
+    const typename MatType::elem_type d0 = x(0) - 3;
+    const typename MatType::elem_type d1 = x(1) - 2;
+    return d0 * d0 + d1 * d1;
+  }
+};
+
+TEST_CASE("DE_DoesNotReevaluatePopulation", "[DE]")
+{
+  DECountingQuadFunction f;
+  arma::mat x = arma::zeros(2, 1);
+  DE opt(20, 10, 0.6, 0.8, 0.0);
+  arma::arma_rng::set_seed(42);
+  opt.Optimize(f, x);
+
+  // Initial population plus one mutant evaluation per member per generation.
+  REQUIRE(f.evaluations == 220);
+}

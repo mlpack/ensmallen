@@ -2,6 +2,8 @@
 ###### ????-??-??
  * Fix redundant objective evaluations in `NSGA2`, `MOEAD` and
    `AGEMOEA`.
+ * Fix `DE` re-evaluating the whole population every
+   generation instead of reusing the stored fitness values.
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21

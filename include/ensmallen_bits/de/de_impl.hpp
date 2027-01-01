@@ -127,7 +127,8 @@ typename MatType::elem_type DE::Optimize(FunctionType& function,
         }
       }
 
-      ElemType iterateValue = function.Evaluate(iterate);
+      // Reuse the stored fitness instead of re-evaluating the target.
+      ElemType iterateValue = fitnessValues[member];
       terminate |= Callback::Evaluate(*this, function, iterate, iterateValue,
           callbacks...);
 
