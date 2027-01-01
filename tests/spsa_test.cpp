@@ -53,3 +53,32 @@ TEMPLATE_TEST_CASE("SPSA_LogisticRegressionFunction", "[SPSA]", ENS_TEST_TYPES)
       Tolerances<TestType>::LRTestAcc,
       25);
 }
+
+// f(x) = (x - 5)^2 - 25, with f(10) = 0 (optimum -25 at x=5).
+struct SPSAZeroObjectiveFunction
+{
+  template<typename MatType>
+  typename MatType::elem_type Evaluate(const MatType& x) const
+  {
+    const typename MatType::elem_type d = x(0) - 5;
+    return d * d - 25;
+  }
+};
+
+TEST_CASE("SPSA_DoesNotStopAtZeroObjective", "[SPSA]")
+{
+  // Ensure that the optimizer doesn't accidentally terminate at the first
+  // iteration for an objective that starts at 0.
+  const double alpha = 0.602;
+  SPSA optimizer(alpha, 0.101, std::pow(2.0, alpha) / 3.0, 0.3, 1000, 1e-5);
+
+  SPSAZeroObjectiveFunction f;
+  arma::mat x(1, 1);
+  x(0) = 20.0;
+  arma::arma_rng::set_seed(42);
+
+  const double objective = optimizer.Optimize(f, x);
+
+  REQUIRE(x(0) == Approx(5.0).margin(0.1));
+  REQUIRE(objective == Approx(-25.0).margin(0.1));
+}

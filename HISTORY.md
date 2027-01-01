@@ -2,6 +2,8 @@
 ###### ????-??-??
  * Fix redundant objective evaluations in `NSGA2`, `MOEAD` and
    `AGEMOEA`.
+ * Fix accidental early `SPSA` terminations
+   ([#483](https://github.com/mlpack/ensmallen/pull/483)).
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
