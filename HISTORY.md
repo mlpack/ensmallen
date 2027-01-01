@@ -2,6 +2,8 @@
 ###### ????-??-??
  * Fix redundant objective evaluations in `NSGA2`, `MOEAD` and
    `AGEMOEA`.
+ * Fix `NSGA2` not evaluating or sorting offspring, and pair
+   the Pareto front with the set correctly.
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21

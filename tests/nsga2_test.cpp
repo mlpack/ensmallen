@@ -276,3 +276,68 @@ TEMPLATE_TEST_CASE("NSGA2_ZDTONEFunction", "[NSGA2]", ENS_ALL_CPU_TEST_TYPES)
 
   REQUIRE(g == Approx(1.0).margin(0.99));
 }
+
+// Counting objectives for the offspring regression test below.
+struct NSGA2CountingObjectiveA
+{
+  size_t* evaluations;
+  explicit NSGA2CountingObjectiveA(size_t& evaluations) :
+      evaluations(&evaluations)
+  { /* Nothing to do here. */ }
+
+  template<typename MatType>
+  typename MatType::elem_type Evaluate(const MatType& x) const
+  {
+    ++*evaluations;
+    return x(0) * x(0);
+  }
+};
+
+struct NSGA2CountingObjectiveB
+{
+  size_t* evaluations;
+  explicit NSGA2CountingObjectiveB(size_t& evaluations) :
+      evaluations(&evaluations)
+  { /* Nothing to do here. */ }
+
+  template<typename MatType>
+  typename MatType::elem_type Evaluate(const MatType& x) const
+  {
+    ++*evaluations;
+    const typename MatType::elem_type d = x(0) - 2;
+    return d * d;
+  }
+};
+
+TEST_CASE("NSGA2_EvaluatesOffspring", "[NSGA2]")
+{
+  // Offspring must be evaluated/sorted and the front paired with the set.
+  size_t evaluationsA = 0, evaluationsB = 0;
+  NSGA2CountingObjectiveA objA(evaluationsA);
+  NSGA2CountingObjectiveB objB(evaluationsB);
+  std::tuple<NSGA2CountingObjectiveA, NSGA2CountingObjectiveB> objectives(
+      objA, objB);
+
+  arma::mat x(1, 1);
+  x(0) = 1.0;
+  arma::cube paretoFront, paretoSet;
+  NSGA2 opt(20, 5, 0.5, 0.3, 1e-3, 1e-6, -5.0, 5.0);
+  arma::arma_rng::set_seed(42);
+  const double returned = opt.Optimize(objectives, x, paretoFront, paretoSet);
+
+  // 2 * populationSize candidates per generation, one evaluation each.
+  REQUIRE(evaluationsA == 200);
+  REQUIRE(evaluationsB == 200);
+  // x^2 + (x - 2)^2 >= 2 everywhere; zero columns would return 0.
+  REQUIRE(returned > 1.9);
+
+  REQUIRE(paretoSet.n_slices == paretoFront.n_slices);
+  REQUIRE(paretoSet.n_slices > 0);
+  for (size_t i = 0; i < paretoSet.n_slices; ++i)
+  {
+    const double v = paretoSet.slice(i)(0);
+    REQUIRE(paretoFront.slice(i)(0) == Approx(v * v).margin(1e-9));
+    REQUIRE(paretoFront.slice(i)(1) ==
+        Approx((v - 2) * (v - 2)).margin(1e-9));
+  }
+}
