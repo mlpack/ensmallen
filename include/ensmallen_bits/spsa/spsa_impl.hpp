@@ -58,12 +58,18 @@ typename MatType::elem_type SPSA::Optimize(ArbitraryFunctionType& function,
 
   // To keep track of where we are and how things are going.
   ElemType overallObjective = 0;
-  ElemType lastObjective = DBL_MAX;
+  ElemType lastObjective = std::numeric_limits<ElemType>::max();
 
   // Controls early termination of the optimization process.
   bool terminate = false;
 
   Callback::BeginOptimization(*this, function, iterate, callbacks...);
+
+  // Evaluate the initial objective so lastObjective is not a dummy value.
+  overallObjective = function.Evaluate(iterate);
+  terminate |= Callback::Evaluate(*this, function, iterate, overallObjective,
+      callbacks...);
+
   for (size_t k = 0; k < maxIterations && !terminate; ++k)
   {
     // Output current objective function.
