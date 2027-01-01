@@ -62,3 +62,48 @@ TEMPLATE_TEST_CASE("ApproxCMAES_EmptyTransformationLogisticRegressionFunction",
       cmaes(0, EmptyTransformation<TestType>(), 16, 500, 1e-3);
   LogisticRegressionFunctionTest<TestType>(cmaes, 0.01, 0.02, 5);
 }
+
+TEST_CASE("BoundaryBoxConstraintTransformFarOutAndZeroWidth", "[CMAES]")
+{
+  // Regression test: the periodic shift cast its shift count to
+  // int, which overflows (UB) for far-out points and produced
+  // values far outside the bounds; zero-width dimensions divided
+  // by al/au/r == 0; and InitialStepSize() returned 0 whenever
+  // any dimension had zero width.
+  BoundaryBoxConstraint<arma::mat> bc(arma::mat{-1.0}, arma::mat{1.0});
+  for (double v : {0.5, 2.0, 1e6, -1e6, 1e9, -1e9, 1e12, -1e12,
+                   1e15, -1e15})
+  {
+    arma::mat x(1, 1);
+    x(0) = v;
+    const arma::mat y = bc.Transform(x);
+    REQUIRE(y(0) >= -1.0 - 1e-12);
+    REQUIRE(y(0) <= 1.0 + 1e-12);
+  }
+
+  BoundaryBoxConstraint<arma::mat> equalBounds(arma::mat{5.0},
+      arma::mat{5.0});
+  arma::mat x(1, 1);
+  x(0) = 0.0;
+  REQUIRE(equalBounds.Transform(x)(0) == Approx(5.0));
+  x(0) = 100.0;
+  REQUIRE(equalBounds.Transform(x)(0) == Approx(5.0));
+  REQUIRE(equalBounds.InitialStepSize() == Approx(0.0));
+
+  arma::mat lower(2, 1);
+  lower(0) = 5.0;
+  lower(1) = -1.0;
+  arma::mat upper(2, 1);
+  upper(0) = 5.0;
+  upper(1) = 1.0;
+  BoundaryBoxConstraint<arma::mat> mixed(lower, upper);
+  arma::mat xm(2, 1);
+  xm(0) = 0.0;
+  xm(1) = 100.0;
+  const arma::mat ym = mixed.Transform(xm);
+  REQUIRE(ym(0) == Approx(5.0));
+  REQUIRE(ym(1) >= -1.0 - 1e-12);
+  REQUIRE(ym(1) <= 1.0 + 1e-12);
+  // 0.3 * (the only positive width, 2), not 0.
+  REQUIRE(mixed.InitialStepSize() == Approx(0.6));
+}

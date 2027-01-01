@@ -1,5 +1,7 @@
 ### ensmallen ?.??.?: "???"
 ###### ????-??-??
+ * Fix `BoundaryBoxConstraint` for far-out points and
+   zero-width dimensions.
 
 ### ensmallen 3.11.2: "Sunny Day"
 ###### 2026-11-21
