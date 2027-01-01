@@ -87,10 +87,15 @@ typename MatType::elem_type AGEMOEA::Optimize(
     CallbackTypes&&... callbacks)
 {
   // Make sure for evolution to work at least four candidates are present.
-  if (populationSize < 4 && populationSize % 4 != 0)
+  if (populationSize < 4 || populationSize % 4 != 0)
   {
     throw std::logic_error("AGEMOEA::Optimize(): population size should be at"
         " least 4, and, a multiple of 4!");
+  }
+  if (maxGenerations == 0)
+  {
+    throw std::logic_error("AGEMOEA::Optimize(): maxGenerations should be at"
+        " least 1!");
   }
 
   // Convenience typedefs.
