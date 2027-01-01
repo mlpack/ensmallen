@@ -276,3 +276,40 @@ TEMPLATE_TEST_CASE("NSGA2_ZDTONEFunction", "[NSGA2]", ENS_ALL_CPU_TEST_TYPES)
 
   REQUIRE(g == Approx(1.0).margin(0.99));
 }
+
+TEST_CASE("NSGA2_InvalidPopulationSize", "[NSGA2]")
+{
+  // Regression test: invalid population sizes and maxGenerations=0 throw.
+  SchafferFunctionN1<arma::mat> sch;
+  auto objectives = sch.GetObjectives();
+  arma::mat coords = sch.GetInitialPoint();
+  arma::cube paretoFront, paretoSet;
+
+  SECTION("population size is not a multiple of 4")
+  {
+    NSGA2 opt(5, 10, 0.5, 0.5, 1e-3, 1e-6, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
+
+  SECTION("population size is zero")
+  {
+    NSGA2 opt(0, 10, 0.5, 0.5, 1e-3, 1e-6, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
+
+  SECTION("population size is below 4")
+  {
+    NSGA2 opt(3, 10, 0.5, 0.5, 1e-3, 1e-6, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
+
+  SECTION("maxGenerations is zero")
+  {
+    NSGA2 opt(20, 0, 0.5, 0.5, 1e-3, 1e-6, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
+}

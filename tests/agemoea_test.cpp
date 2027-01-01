@@ -344,7 +344,7 @@ TEMPLATE_TEST_CASE("AGEMOEADIRICHLETZDT3Test", "[AGEMOEAD]", ENS_TEST_TYPES)
   const double lowerBound = 0;
   const double upperBound = 1;
 
-  AGEMOEA opt(50, 500, 0.8, 20, 1e-6, 20, lowerBound, upperBound);
+  AGEMOEA opt(52, 500, 0.8, 20, 1e-6, 20, lowerBound, upperBound);
 
   typedef decltype(zdt3.objectiveF1) ObjectiveTypeA;
   typedef decltype(zdt3.objectiveF2) ObjectiveTypeB;
@@ -364,4 +364,41 @@ TEMPLATE_TEST_CASE("AGEMOEADIRICHLETZDT3Test", "[AGEMOEAD]", ENS_TEST_TYPES)
   }
 
   REQUIRE(success);
+}
+
+TEST_CASE("AGEMOEA_InvalidPopulationSize", "[AGEMOEA]")
+{
+  // Regression test: invalid population sizes and maxGenerations=0 throw.
+  SchafferFunctionN1<arma::mat> sch;
+  auto objectives = sch.GetObjectives();
+  arma::mat coords = sch.GetInitialPoint();
+  arma::cube paretoFront, paretoSet;
+
+  SECTION("population size is not a multiple of 4")
+  {
+    AGEMOEA opt(5, 10, 0.6, 20, 1e-6, 20, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
+
+  SECTION("population size is zero")
+  {
+    AGEMOEA opt(0, 10, 0.6, 20, 1e-6, 20, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
+
+  SECTION("population size is below 4")
+  {
+    AGEMOEA opt(3, 10, 0.6, 20, 1e-6, 20, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
+
+  SECTION("maxGenerations is zero")
+  {
+    AGEMOEA opt(20, 0, 0.6, 20, 1e-6, 20, -1000.0, 1000.0);
+    REQUIRE_THROWS_AS(opt.Optimize(objectives, coords, paretoFront,
+        paretoSet), std::logic_error);
+  }
 }
