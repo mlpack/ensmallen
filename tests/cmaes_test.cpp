@@ -37,6 +37,40 @@ TEMPLATE_TEST_CASE("CMAES_LogisticRegressionFunction", "[CMAES]",
 }
 
 /**
+ * Run CMA-ES with the full selection policy on Sphere function and
+ * make sure the results are acceptable.
+*/
+TEMPLATE_TEST_CASE("CMAES_SphereFunction", "[CMAES]",
+    ENS_FULLPREC_TEST_TYPES)
+{
+  BoundaryBoxConstraint<TestType> b(-10, 10);
+  CMAES<FullSelection, BoundaryBoxConstraint<TestType>> cmaes(
+      0, b, 32, 500, Tolerances<TestType>::Obj);
+  cmaes.StepSize() = 1.0;
+  FunctionTest<SphereFunction, TestType>(cmaes,
+      Tolerances<TestType>::Obj,
+      Tolerances<TestType>::LargeCoord,
+      10);
+}
+
+/**
+ * Run CMA-ES with the full selection policy on Rosenbrock function and
+ * make sure the results are acceptable.
+*/
+TEMPLATE_TEST_CASE("CMAES_RosenbrockFunction", "[CMAES]",
+    ENS_FULLPREC_TEST_TYPES)
+{
+  BoundaryBoxConstraint<TestType> b(-10, 10);
+  CMAES<FullSelection, BoundaryBoxConstraint<TestType>> cmaes(
+      0, b, 32, 500, Tolerances<TestType>::Obj);
+  cmaes.StepSize() = 1.0;
+  FunctionTest<RosenbrockFunction, TestType>(cmaes,
+      Tolerances<TestType>::Obj,
+      Tolerances<TestType>::LargeCoord,
+      10);
+}
+
+/**
  * Run CMA-ES with the random selection policy on logistic regression and
  * make sure the results are acceptable.
  */

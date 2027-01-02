@@ -70,7 +70,7 @@ typename MatType::elem_type CMAES<SelectionPolicyType,
 
   // Population size.
   if (lambda == 0)
-    lambda = (4 + std::round(3 * std::log(iterate.n_elem))) * 10;
+    lambda = (4 + std::round(3 * std::log(iterate.n_elem)));
 
   // Parent weights.
   const size_t mu = std::round(lambda / 2);
@@ -149,9 +149,10 @@ typename MatType::elem_type CMAES<SelectionPolicyType,
 
   // Covariance matrix parameters.
   bcol eigval; // TODO: might need a more general type.
-  BaseMatType eigvec;
-  BaseMatType eigvalZero(iterate.n_elem, 1); // eigvalZero is vector-shaped.
-  eigvalZero.zeros();
+  BaseMatType diagSqrtEigval(iterate.n_elem, iterate.n_elem);
+  diagSqrtEigval.eye();
+  BaseMatType eigvec(iterate.n_elem, iterate.n_elem);
+  eigvec.eye();
 
   // The current visitation order (sorted by population objectives).
   UVecType idx = linspace<UVecType>(0, lambda - 1, lambda);
@@ -174,27 +175,18 @@ typename MatType::elem_type CMAES<SelectionPolicyType,
     const size_t idx0 = i % 2;
     const size_t idx1 = (i + 1) % 2;
 
-    // Perform Cholesky decomposition. If the matrix is not positive definite,
-    // add a small value and try again.
-    BaseMatType covLower;
-    // while (!chol(covLower, C[idx0], "lower"))
-    while (!chol(covLower, C[idx0]))
-      C[idx0].diag() += std::numeric_limits<ElemType>::epsilon();
-
-    eig_sym(eigval, eigvec, C[idx0]);
-
     for (size_t j = 0; j < lambda; ++j)
     {
       if (iterate.n_rows > iterate.n_cols)
       {
-        pStep[idx(j)] = covLower * BaseMatType(
+        pStep[idx(j)] = eigvec * diagSqrtEigval * BaseMatType(
             iterate.n_rows, iterate.n_cols, GetFillType<MatType>::randn);
       }
       else
       {
         pStep[idx(j)] = BaseMatType(
           iterate.n_rows, iterate.n_cols, GetFillType<MatType>::randn) *
-          covLower.t();
+          eigvec * diagSqrtEigval;
       }
 
       pPosition[idx(j)] = mPosition[idx0] + sigma(idx0) * pStep[idx(j)];
@@ -229,19 +221,18 @@ typename MatType::elem_type CMAES<SelectionPolicyType,
       terminate |= Callback::StepTaken(*this, function,
           transformedIterate, callbacks...);
     }
-
     // Update Step Size.
     if (iterate.n_rows > iterate.n_cols)
     {
       ps[idx1] = (1 - cs) * ps[idx0] + std::sqrt(
           cs * (2 - cs) * muEffective) * eigvec *
-          diagmat(1 / eigval) * eigvec.t() * step;
+          inv_sympd(diagSqrtEigval) * eigvec.t() * step;
     }
     else
     {
       ps[idx1] = (1 - cs) * ps[idx0] + std::sqrt(
           cs * (2 - cs) * muEffective) * step * eigvec *
-          diagmat(1 / eigval) * eigvec.t();
+           inv_sympd(diagSqrtEigval) * eigvec.t();
     }
 
     const ElemType psNorm = norm(ps[idx1]);
@@ -313,13 +304,19 @@ typename MatType::elem_type CMAES<SelectionPolicyType,
       if (negativeEigval(0) == 0)
       {
         C[idx1].zeros();
+        diagSqrtEigval.eye();
       }
       else
       {
+        diagSqrtEigval = diagmat(sqrt(eigval.subvec(0, negativeEigval(0) - 1)));
         C[idx1] = eigvec.cols(0, negativeEigval(0) - 1) *
-            diagmat(eigval.subvec(0, negativeEigval(0) - 1)) *
+            diagSqrtEigval *
             eigvec.cols(0, negativeEigval(0) - 1).t();
       }
+    }
+    else
+    {
+      diagSqrtEigval = diagmat(sqrt(eigval));
     }
 
     // Output current objective function.
